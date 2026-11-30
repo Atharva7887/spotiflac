@@ -1,0 +1,48 @@
+{
+  "name": "hifi-library",
+  "displayName": "HiFi Library",
+  "version": "1.0.0",
+  "description": "Search, stream and save music from your own HiFi Player library (hifi-api).",
+  "homepage": "https://atharvar.in",
+  "minAppVersion": "5.2.7",
+  "type": ["metadata_provider", "download_provider"],
+  "permissions": {
+    "network": [
+      "hifi-api.atharvashirke.workers.dev",
+      "*.hf.co",
+      "huggingface.co",
+      "*.huggingface.co"
+    ],
+    "storage": true,
+    "file": true
+  },
+  "searchBehavior": {
+    "enabled": true,
+    "primary": true,
+    "placeholder": "Search your library"
+  },
+  "skipMetadataEnrichment": true,
+  "settings": [
+    {
+      "key": "username",
+      "type": "string",
+      "label": "Username",
+      "description": "Your hifi-api account",
+      "required": true
+    },
+    {
+      "key": "password",
+      "type": "string",
+      "label": "Password",
+      "secret": true,
+      "required": true
+    },
+    {
+      "key": "login",
+      "type": "button",
+      "label": "Sign in",
+      "description": "Sign in to hifi-api with the username and password above",
+      "action": "login"
+    }
+  ]
+}

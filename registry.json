@@ -1,0 +1,21 @@
+{
+    "version":  1,
+    "updated_at":  "2026-11-30",
+    "extensions":  [
+                       {
+                           "id":  "hifi-library",
+                           "name":  "hifi-library",
+                           "display_name":  "HiFi Library",
+                           "version":  "1.0.0",
+                           "description":  "Search, stream and save music from your own HiFi Player library (hifi-api).",
+                           "category":  "music",
+                           "tags":  [
+                                        "library",
+                                        "streaming"
+                                    ],
+                           "min_app_version":  "5.2.7",
+                           "download_url":  "https://raw.githubusercontent.com/Atharva7887/spotiflac/extensions/hifi-library.spotiflac-ext",
+                           "sha256":  "f811ecb20d4c667fd0eff7cdeaa3ba31373cca37797d25d4feda23eb901d9200"
+                       }
+                   ]
+}
