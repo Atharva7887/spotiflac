@@ -235,6 +235,22 @@ impl ExtensionEnvironment {
         }))
     }
 
+    /// Like `grant_download_directories`, but only trusted host operations
+    /// (tags, cue sheets, library scans) can use the grant; extensions cannot.
+    pub fn grant_host_directories(
+        &self,
+        directories: Vec<String>,
+    ) -> Result<Arc<DownloadDirectoryScope>, JsExtensionError> {
+        let grants = directories
+            .iter()
+            .map(|path| self.inner.grant_host_directory(Path::new(path)))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(JsExtensionError::Storage)?;
+        Ok(Arc::new(DownloadDirectoryScope {
+            grants: Mutex::new(Some(grants)),
+        }))
+    }
+
     pub fn set_runtime_state(&self, raw: String) -> Result<(), JsExtensionError> {
         self.inner.set_runtime_state(&raw).map_err(Into::into)
     }

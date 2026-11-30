@@ -45,6 +45,10 @@ fn check_windows_relative(relative: &Path) -> Result<(), String> {
 pub struct FileRegistry {
     allowed: RwLock<Vec<Arc<Root>>>,
     temporary: RwLock<Vec<Weak<Root>>>,
+    /// Grants for trusted host operations (tag editing, cue parsing, library
+    /// scans). Only `native_files()` capabilities may resolve these; extension
+    /// sandboxes never see them.
+    host_temporary: RwLock<Vec<Weak<Root>>>,
     outputs: Mutex<BTreeMap<PathBuf, Weak<OutputLock>>>,
 }
 
@@ -53,14 +57,18 @@ pub struct FileRegistry {
 pub struct TemporaryGrant {
     root: Arc<Root>,
     registry: Arc<FileRegistry>,
+    host_only: bool,
 }
 
 impl Drop for TemporaryGrant {
     fn drop(&mut self) {
         let key = Arc::downgrade(&self.root);
-        self.registry
-            .temporary
-            .write()
+        let list = if self.host_only {
+            &self.registry.host_temporary
+        } else {
+            &self.registry.temporary
+        };
+        list.write()
             .expect("temporary file grants lock")
             .retain(|root| !Weak::ptr_eq(root, &key));
     }
@@ -82,13 +90,31 @@ impl FileRegistry {
         self: &Arc<Self>,
         path: &Path,
     ) -> io::Result<TemporaryGrant> {
+        self.grant(path, false)
+    }
+
+    /// Grant a directory to trusted host operations only (see `host_temporary`).
+    pub(crate) fn grant_host_directory(
+        self: &Arc<Self>,
+        path: &Path,
+    ) -> io::Result<TemporaryGrant> {
+        self.grant(path, true)
+    }
+
+    fn grant(self: &Arc<Self>, path: &Path, host_only: bool) -> io::Result<TemporaryGrant> {
         let root = Root::open(path)?;
-        let mut temporary = self.temporary.write().expect("temporary file grants lock");
+        let list = if host_only {
+            &self.host_temporary
+        } else {
+            &self.temporary
+        };
+        let mut temporary = list.write().expect("temporary file grants lock");
         temporary.retain(|root| root.strong_count() != 0);
         temporary.push(Arc::downgrade(&root));
         Ok(TemporaryGrant {
             root,
             registry: Arc::clone(self),
+            host_only,
         })
     }
 
@@ -100,6 +126,25 @@ impl FileRegistry {
         self: &Arc<Self>,
         directory: &Path,
         alias: &Path,
+    ) -> io::Result<Arc<ExtensionFiles>> {
+        self.files_with_alias(directory, alias, false)
+    }
+
+    /// Like `extension_with_alias`, for trusted host code that may also use
+    /// host-only directory grants.
+    pub(crate) fn native_with_alias(
+        self: &Arc<Self>,
+        directory: &Path,
+        alias: &Path,
+    ) -> io::Result<Arc<ExtensionFiles>> {
+        self.files_with_alias(directory, alias, true)
+    }
+
+    fn files_with_alias(
+        self: &Arc<Self>,
+        directory: &Path,
+        alias: &Path,
+        trusted: bool,
     ) -> io::Result<Arc<ExtensionFiles>> {
         let root = Root::open(directory)?;
         let alias = clean(&std::path::absolute(alias)?);
@@ -117,6 +162,7 @@ impl FileRegistry {
             root,
             legacy_alias: alias,
             registry: Arc::clone(self),
+            trusted,
         }))
     }
 
@@ -132,6 +178,12 @@ impl FileRegistry {
             .read()
             .expect("temporary file grants lock")
             .iter()
+            .chain(
+                self.host_temporary
+                    .read()
+                    .expect("temporary file grants lock")
+                    .iter(),
+            )
             .filter_map(Weak::upgrade)
             .collect();
         for base in bases
@@ -201,6 +253,8 @@ pub struct ExtensionFiles {
     root: Arc<Root>,
     legacy_alias: Option<PathBuf>,
     registry: Arc<FileRegistry>,
+    /// Host code (from `native_files()`); may resolve host-only grants.
+    trusted: bool,
 }
 
 impl ExtensionFiles {
@@ -248,8 +302,20 @@ impl ExtensionFiles {
                 .iter()
                 .find(|root| input.starts_with(&root.path))
                 .cloned();
-            let root = root.or_else(|| self.registry.temporary.read().expect("temporary file grants lock")
-                .iter().filter_map(Weak::upgrade).find(|root| input.starts_with(&root.path)))
+            let find_in = |list: &RwLock<Vec<Weak<Root>>>| {
+                list.read()
+                    .expect("temporary file grants lock")
+                    .iter()
+                    .filter_map(Weak::upgrade)
+                    .find(|root| input.starts_with(&root.path))
+            };
+            let root = root
+                .or_else(|| find_in(&self.registry.temporary))
+                .or_else(|| {
+                    self.trusted
+                        .then(|| find_in(&self.registry.host_temporary))
+                        .flatten()
+                })
                 .ok_or("file access denied: absolute paths are not allowed. Use relative paths within extension sandbox")?;
             #[cfg(not(unix))]
             check_windows_relative(input.strip_prefix(&root.path).expect("granted file root"))?;
