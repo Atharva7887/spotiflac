@@ -490,7 +490,10 @@ fn host_only_grants_are_invisible_to_extension_sandboxes() {
     let target = target.to_str().unwrap();
 
     let grant = registry.grant_host_directory(host.path()).unwrap();
-    assert!(extension.resolve(target).is_err(), "extension saw a host grant");
+    assert!(
+        extension.resolve(target).is_err(),
+        "extension saw a host grant"
+    );
     assert!(native.resolve(target).is_ok(), "host lost its own grant");
     drop(grant);
     assert!(native.resolve(target).is_err(), "grant outlived its scope");
