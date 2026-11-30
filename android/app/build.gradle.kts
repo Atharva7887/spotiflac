@@ -90,7 +90,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.spotiflac.app"
+        // Own identity: installs beside, never over, the official SpotiFLAC.
+        // Kotlin sources keep the com.spotiflac.app namespace.
+        applicationId = "in.atharvar.hifiplayer"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = flutter.minSdkVersion
         targetSdk = 37
