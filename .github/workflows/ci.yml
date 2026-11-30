@@ -418,3 +418,13 @@ jobs:
           path: |
             build/symbols/android/
             build/app/outputs/mapping/release/mapping.txt
+
+      # Installable test build (signed with Gradle's test key, not the
+      # release key) so a branch can be sideloaded from the Actions page.
+      - name: Upload test APKs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-apk-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: build/app/outputs/flutter-apk/app-*-release.apk
