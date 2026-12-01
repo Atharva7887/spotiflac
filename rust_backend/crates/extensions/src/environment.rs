@@ -503,7 +503,19 @@ impl ExtensionEnvironment {
             return Err("extension environment closed".into());
         }
         self.files
-            .extension_with_alias(&self.data_directory, &self.data_directory_alias)
+            .native_with_alias(&self.data_directory, &self.data_directory_alias)
+            .map_err(|error| error.to_string())
+    }
+
+    /// Grants a directory to trusted host operations only (tag editing, cue
+    /// parsing, library scans). Extension sandboxes cannot resolve it.
+    pub fn grant_host_directory(
+        &self,
+        path: &Path,
+    ) -> Result<crate::files::TemporaryGrant, String> {
+        let _operation = self.enter().map_err(|error| error.to_string())?;
+        self.files
+            .grant_host_directory(path)
             .map_err(|error| error.to_string())
     }
 

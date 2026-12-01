@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spotiflac/models/track.dart';
 import 'package:spotiflac/providers/download_queue_provider.dart';
@@ -345,6 +347,21 @@ class PlaybackController extends Notifier<PlaybackState> {
       return existsChecks.putIfAbsent(realPath, () => fileExists(path));
     }
 
+    // Deleting a history row is permanent, so only do it when the file is
+    // known to be gone. A missing local file whose folder is also missing may
+    // just be on an unplugged drive or offline share: keep that row.
+    Future<bool> confirmedMissing(String path) async {
+      if (path.isEmpty) return true;
+      final realPath = stripCueTrackSuffix(path);
+      if (realPath.startsWith('network://')) return false;
+      if (isContentUri(realPath)) return !unknownSafPaths.contains(realPath);
+      try {
+        return await File(realPath).parent.exists();
+      } catch (_) {
+        return false;
+      }
+    }
+
     Future<void> worker() async {
       while (true) {
         final index = next++;
@@ -362,8 +379,7 @@ class PlaybackController extends Notifier<PlaybackState> {
           continue;
         }
         final historyId = historyMatch?['id']?.toString() ?? '';
-        if (historyId.isNotEmpty &&
-            !unknownSafPaths.contains(stripCueTrackSuffix(historyPath))) {
+        if (historyId.isNotEmpty && await confirmedMissing(historyPath)) {
           invalidHistoryIds.add(historyId);
         }
       }

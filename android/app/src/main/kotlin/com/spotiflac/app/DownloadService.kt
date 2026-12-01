@@ -420,6 +420,20 @@ class DownloadService : Service() {
                 stopForegroundService()
             }
             ACTION_START_NATIVE_QUEUE -> {
+                // This action arrives via startForegroundService(): promote
+                // before any file I/O or parsing so every exit path (including
+                // an invalid payload) satisfies the startForeground contract.
+                if (!isRunning && !promoteToForeground()) {
+                    writeNativeWorkerSnapshot(
+                        isRunning = false,
+                        isPaused = false,
+                        currentItemId = "",
+                        message = "Android did not allow the download service to start",
+                        includeItems = true
+                    )
+                    stopForegroundService(cancelNativeWorker = false)
+                    return START_NOT_STICKY
+                }
                 val requestsJson = readNativeQueuePayload(
                     intent,
                     EXTRA_REQUESTS_JSON,
@@ -656,15 +670,33 @@ class DownloadService : Service() {
         }
     }
 
-    private fun startForegroundService() {
+    /**
+     * Calls startForeground. Returns false when Android refuses, e.g.
+     * ForegroundServiceStartNotAllowedException once the Android 15 daily
+     * dataSync budget is exhausted, instead of crashing the app.
+     */
+    private fun promoteToForeground(): Boolean {
+        return try {
+            startDataSyncForeground(NOTIFICATION_ID, buildNotification(0, 0))
+            true
+        } catch (e: Exception) {
+            android.util.Log.w("DownloadService", "startForeground refused: ${e.message}")
+            false
+        }
+    }
+
+    private fun startForegroundService(): Boolean {
         isRunning = true
         lastNotificationSignature = null
 
         ensureWakeLock()
 
-        val notification = buildNotification(0, 0)
-        startDataSyncForeground(NOTIFICATION_ID, notification)
+        if (!promoteToForeground()) {
+            stopForegroundService()
+            return false
+        }
         pushWidgetState(0, 0)
+        return true
     }
 
     private fun startNativeWorker(requestsJson: String, settingsJson: String) {
@@ -772,7 +804,11 @@ class DownloadService : Service() {
         currentArtistName = requests.firstOrNull()?.artistName ?: ""
         lastProgress = 0L
         lastTotal = 0L
-        startForegroundService()
+        if (!startForegroundService()) {
+            // stopForegroundService() already cancelled the run and wrote
+            // a stopped snapshot; never launch a worker without a foreground.
+            return
+        }
         writeNativeWorkerSnapshot(
             isRunning = true,
             isPaused = isNativeWorkerPaused(),

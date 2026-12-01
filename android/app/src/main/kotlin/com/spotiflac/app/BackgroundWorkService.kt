@@ -114,7 +114,16 @@ class BackgroundWorkService : Service() {
         val current = latestWork() ?: Work("SpotiFLAC", "", -1)
         if (!inForeground) {
             val notification = buildNotification(current)
-            startDataSyncForeground(NOTIFICATION_ID, notification)
+            try {
+                startDataSyncForeground(NOTIFICATION_ID, notification)
+            } catch (e: Exception) {
+                // e.g. ForegroundServiceStartNotAllowedException once the
+                // Android 15 daily dataSync budget is used up. The work keeps
+                // running without a foreground service, as when start() fails.
+                android.util.Log.w("BackgroundWorkService", "startForeground refused: ${e.message}")
+                stopSelf()
+                return START_NOT_STICKY
+            }
             inForeground = true
             acquireWakeLock()
         }

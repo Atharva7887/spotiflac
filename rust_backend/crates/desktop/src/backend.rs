@@ -401,9 +401,11 @@ impl Backend {
                     }
                 }
             }
+            // Host-only: concurrently running extensions must not gain access
+            // to arbitrary folders granted for a tag edit or library scan.
             let grant = manager
                 .environment()
-                .grant_download_directories(aliases)
+                .grant_host_directories(aliases)
                 .or_fail()?;
             (Arc::clone(manager), ScopeGuard(grant))
         };

@@ -54,6 +54,13 @@ class AboutPage extends StatelessWidget {
                     showDivider: true,
                   ),
                   _ContributorItem(
+                    name: 'spotiflac-app',
+                    description:
+                        'Original SpotiFLAC project that HiFi Player is based on',
+                    githubUsername: 'spotiflac-app',
+                    showDivider: true,
+                  ),
+                  _ContributorItem(
                     name: 'Amonoman',
                     description: context.l10n.aboutLogoArtist,
                     githubUsername: 'Amonoman',

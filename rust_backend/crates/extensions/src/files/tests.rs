@@ -475,3 +475,30 @@ fn windows_native_reads_reject_junctions_and_links_at_every_component() {
         b"secret"
     );
 }
+
+#[test]
+fn host_only_grants_are_invisible_to_extension_sandboxes() {
+    let sandbox = tempfile::tempdir().unwrap();
+    let host = tempfile::tempdir().unwrap();
+    std::fs::write(host.path().join("song.flac"), b"audio").unwrap();
+    let registry = Arc::new(FileRegistry::default());
+    let extension = registry.extension(sandbox.path()).unwrap();
+    let native = registry
+        .native_with_alias(sandbox.path(), sandbox.path())
+        .unwrap();
+    let target = host.path().join("song.flac");
+    let target = target.to_str().unwrap();
+
+    let grant = registry.grant_host_directory(host.path()).unwrap();
+    assert!(
+        extension.resolve(target).is_err(),
+        "extension saw a host grant"
+    );
+    assert!(native.resolve(target).is_ok(), "host lost its own grant");
+    drop(grant);
+    assert!(native.resolve(target).is_err(), "grant outlived its scope");
+
+    // Download grants stay visible to extensions, as before.
+    let _download = registry.grant_temporary_directory(host.path()).unwrap();
+    assert!(extension.resolve(target).is_ok());
+}

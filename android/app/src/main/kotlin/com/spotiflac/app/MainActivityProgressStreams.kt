@@ -18,6 +18,20 @@ private val LIBRARY_SCAN_PROGRESS_STREAM_CHANNEL =
 // disk-read wakeups during a scan vs the previous 200ms.
 private val LIBRARY_SCAN_PROGRESS_STREAM_POLLING_INTERVAL_MS = 400L
 
+/**
+ * Dart subscriptions outlive MainActivity: the Flutter engine is kept by the
+ * audio service, so a recreated activity never receives onListen again. Keep
+ * each live sink with the engine messenger it belongs to, so the next activity
+ * on the same engine can resume polling into it.
+ */
+private object ProgressStreamSubscriptions {
+    @Volatile
+    var download: Pair<BinaryMessenger, EventChannel.EventSink>? = null
+
+    @Volatile
+    var libraryScan: Pair<BinaryMessenger, EventChannel.EventSink>? = null
+}
+
 internal fun MainActivity.registerProgressStreams(messenger: BinaryMessenger) {
     EventChannel(
         messenger,
@@ -26,11 +40,13 @@ internal fun MainActivity.registerProgressStreams(messenger: BinaryMessenger) {
         object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                 if (events != null) {
+                    ProgressStreamSubscriptions.download = messenger to events
                     startDownloadProgressStream(events)
                 }
             }
 
             override fun onCancel(arguments: Any?) {
+                ProgressStreamSubscriptions.download = null
                 stopDownloadProgressStream()
             }
         },
@@ -43,15 +59,26 @@ internal fun MainActivity.registerProgressStreams(messenger: BinaryMessenger) {
         object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                 if (events != null) {
+                    ProgressStreamSubscriptions.libraryScan = messenger to events
                     startLibraryScanProgressStream(events)
                 }
             }
 
             override fun onCancel(arguments: Any?) {
+                ProgressStreamSubscriptions.libraryScan = null
                 stopLibraryScanProgressStream()
             }
         },
     )
+
+    // Resume streams Dart is still listening to from a previous activity on
+    // this same engine. A different engine re-subscribes on its own.
+    ProgressStreamSubscriptions.download?.let { (owner, sink) ->
+        if (owner === messenger) startDownloadProgressStream(sink)
+    }
+    ProgressStreamSubscriptions.libraryScan?.let { (owner, sink) ->
+        if (owner === messenger) startLibraryScanProgressStream(sink)
+    }
 }
 
 private fun MainActivity.updateDownloadProgressSeq(progress: Any?) {

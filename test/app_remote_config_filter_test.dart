@@ -54,7 +54,8 @@ void main() {
         ),
         isTrue,
       );
-      expect(config.donate.title, 'Support SpotiFLAC');
+      // Upstream copy naming SpotiFLAC is shown with this app's name.
+      expect(config.donate.title, 'Support HiFi Player');
       expect(config.donate.methods, hasLength(2));
       expect(config.donate.methods.first.color, 0xFFFF5E5B);
       expect(config.donate.methods.last.isWallet, isTrue);

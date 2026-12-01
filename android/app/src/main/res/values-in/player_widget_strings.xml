@@ -1,5 +1,5 @@
 <resources>
-    <string name="player_widget_name">Player SpotiFLAC</string>
+    <string name="player_widget_name">HiFi Player</string>
     <string name="player_widget_description">Musik, cover, dan kontrol playback. Ubah ukuran atau edit tampilannya.</string>
     <string name="player_widget_empty">Pilih musik di aplikasi</string>
     <string name="player_widget_play">Putar</string>

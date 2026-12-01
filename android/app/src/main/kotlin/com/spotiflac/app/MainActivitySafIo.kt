@@ -490,14 +490,30 @@ internal fun Context.runPostProcessingSafV2(
             return@withOwnedTemporaryMediaFile respObj.toString()
         }
 
-        val newName = outputFile.name
-        if (!newName.isNullOrBlank() && doc.name != null && doc.name != newName) {
-            try {
-                doc.renameTo(newName)
-            } catch (_: Exception) {}
+        // Keep the user's file name and only follow an extension change (e.g.
+        // FLAC -> M4A). The output file itself has a temp/cache name.
+        // DocumentFile.fromSingleUri().renameTo() always throws, so rename
+        // through DocumentsContract, which returns the (possibly new) URI.
+        var targetUri = uri
+        val originalName = doc.name
+        val newExtension = outputFile.extension
+        if (originalName != null && newExtension.isNotBlank()) {
+            val originalExtension = originalName.substringAfterLast('.', "")
+            if (!originalExtension.equals(newExtension, ignoreCase = true)) {
+                val renamed = "${originalName.substringBeforeLast('.', originalName)}.$newExtension"
+                try {
+                    DocumentsContract.renameDocument(contentResolver, uri, renamed)
+                        ?.let { targetUri = it }
+                } catch (e: Exception) {
+                    android.util.Log.w(
+                        "SpotiFLAC",
+                        "SAF rename to $renamed failed; keeping original name: ${e.message}",
+                    )
+                }
+            }
         }
 
-        val writeOk = writeUriFromPath(uri, outputFile.absolutePath)
+        val writeOk = writeUriFromPath(targetUri, outputFile.absolutePath)
         if (!writeOk) {
             respObj.put("success", false)
             respObj.put("error", "failed to write postProcess output to SAF")
@@ -510,8 +526,8 @@ internal fun Context.runPostProcessingSafV2(
             }
         } catch (_: Exception) {}
 
-        respObj.put("new_file_path", uri.toString())
-        respObj.put("file_path", uri.toString())
+        respObj.put("new_file_path", targetUri.toString())
+        respObj.put("file_path", targetUri.toString())
         respObj.toString()
     }
 }
