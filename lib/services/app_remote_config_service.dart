@@ -186,7 +186,7 @@ class DonateConfig {
     return const DonateConfig(
       enabled: false,
       title: 'Support ${AppInfo.appName}',
-      message: 'Support options will be announced on spotiflac.com.',
+      message: 'Support options will be announced on ${AppInfo.websiteHost}.',
       methods: [],
       supporters: [],
       notices: [],

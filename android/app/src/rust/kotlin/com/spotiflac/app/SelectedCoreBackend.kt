@@ -316,7 +316,7 @@ internal object RustCoreBackend : CoreBackend {
             val current = owner()
             val storage = checkNotNull(identity)
             val aliases = paths.flatMap { directoryAliases(it, storage.first, storage.second) }.distinct()
-            current to current.environment().use { it.grantDownloadDirectories(aliases) }
+            current to current.environment().use { it.grantHostDirectories(aliases) }
         }
         return scope.use {
             try { block(current) } finally { it.release() }

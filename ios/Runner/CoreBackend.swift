@@ -369,7 +369,7 @@ final class RustCoreBackend: CoreBackend {
             defer { ownerLock.unlock() }
             guard let manager = manager, let storage = identity else { throw failure("Rust backend is not initialized") }
             let aliases = try paths.flatMap { try directoryAliases($0, sources: storage[0], data: storage[1]) }
-            let grant = try manager.environment().grantDownloadDirectories(directories: Array(Set(aliases)))
+            let grant = try manager.environment().grantHostDirectories(directories: Array(Set(aliases)))
             return (manager, CoreDirectoryScope { grant.release() })
         }()
         defer { scope.close() }

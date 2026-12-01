@@ -19,7 +19,8 @@ class AppInfo {
   }
 
   static const String appName = 'HiFi Player';
-  static const String websiteUrl = 'https://atharvar.in';
+  static const String websiteHost = 'atharvar.in';
+  static const String websiteUrl = 'https://$websiteHost';
   static const String license = 'LGPL-3.0-only';
   // LGPL: keep the original author's notice alongside this fork's.
   static const String copyright =

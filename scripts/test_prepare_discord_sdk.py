@@ -42,7 +42,7 @@ class PrepareDiscordSdkTest(unittest.TestCase):
             zf.writestr("lib/release/desktop.dll", b"unused")
 
     def assert_prepared(self):
-        files = {str(path.relative_to(self.output)): path.read_bytes()
+        files = {path.relative_to(self.output).as_posix(): path.read_bytes()
                  for path in self.output.rglob("*") if path.is_file()}
         self.assertEqual(files, self.contents)
 

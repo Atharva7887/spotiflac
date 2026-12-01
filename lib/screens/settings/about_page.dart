@@ -148,7 +148,7 @@ class AboutPage extends StatelessWidget {
                 children: [
                   _AboutSettingsItem(
                     icon: Icons.language,
-                    title: 'spotiflac.com',
+                    title: AppInfo.websiteHost,
                     subtitle: AppInfo.websiteUrl,
                     onTap: () => _launchUrl(AppInfo.websiteUrl),
                     showDivider: true,
