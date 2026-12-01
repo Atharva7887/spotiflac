@@ -8,7 +8,7 @@ music from your own library on the hifi-api Worker.
 In HiFi Player, open **Repo**, tap **Add Repository** and enter:
 
 ```
-https://raw.githubusercontent.com/Atharva7887/spotiflac/extensions/registry.json
+https://raw.githubusercontent.com/Atharva7887/spotiflac/hifi-library/registry.json
 ```
 
 Install **HiFi Library**, open its settings, enter your hifi-api username and
@@ -31,4 +31,4 @@ password, then tap **Sign in**.
 2. Zip `src/manifest.json` and `src/index.js` (at the zip root) as
    `hifi-library.spotiflac-ext`.
 3. Update `version` and `sha256` in `registry.json`, commit and push this
-   `extensions` branch.
+   `hifi-library` branch. This branch's registry lists only HiFi Library.

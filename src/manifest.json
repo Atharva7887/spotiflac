@@ -1,7 +1,7 @@
 {
   "name": "hifi-library",
   "displayName": "HiFi Library",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Search, stream and save music from your own HiFi Player library (hifi-api).",
   "homepage": "https://atharvar.in",
   "minAppVersion": "5.2.7",
