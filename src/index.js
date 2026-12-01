@@ -1,6 +1,6 @@
 // HiFi Library: a provider for HiFi Player (SpotiFLAC-based) that serves music
-// from the user's own hifi-api Worker. Search runs over the library list,
-// playback uses short-lived signed CDN URLs from /api/stream-urls.
+// from the user's own hifi-api Worker. Search results can carry short-lived,
+// signed CDN URLs so the app's play button streams the full track.
 
 var SERVER = "https://hifi-api.atharvashirke.workers.dev";
 var SESSION_KEY = "hifi_session";
@@ -189,6 +189,20 @@ function signedUrls(ids) {
   return urls;
 }
 
+// The app's existing PreviewButton plays preview_url as a network source. Use
+// full-track signed URLs here so provider-search results can stream without a
+// separate download or an unsupported manifest provider type.
+function attachStreamUrls(results, tracks) {
+  if (!tracks.length) return results;
+  var urls = signedUrls(tracks.map(function (track) {
+    return track.id;
+  }));
+  for (var i = 0; i < results.length; i++) {
+    if (urls[results[i].id]) results[i].preview_url = urls[results[i].id];
+  }
+  return results;
+}
+
 registerExtension({
   initialize: function (settings) {
     cfg = settings || {};
@@ -212,34 +226,41 @@ registerExtension({
     var results = tracks.map(function (t) {
       return toResult(t, lib);
     });
-    // The search screen's play button streams preview_url in full, without saving.
     try {
-      var urls = signedUrls(tracks.map(function (t) {
-        return t.id;
-      }));
-      for (var i = 0; i < results.length; i++) {
-        if (urls[results[i].id]) results[i].preview_url = urls[results[i].id];
-      }
+      return attachStreamUrls(results, tracks);
     } catch (e) {
       log.warn("HiFi Library: could not sign stream URLs: " + e);
+      return results;
     }
-    return results;
   },
 
   searchTracks: function (query, limit) {
     var lib = loadLibrary();
     var tracks = search(query).slice(0, limit || MAX_RESULTS);
+    var results = tracks.map(function (t) {
+      return toResult(t, lib);
+    });
+    try {
+      attachStreamUrls(results, tracks);
+    } catch (e) {
+      log.warn("HiFi Library: could not sign stream URLs: " + e);
+    }
     return {
-      tracks: tracks.map(function (t) {
-        return toResult(t, lib);
-      }),
+      tracks: results,
       total: tracks.length,
     };
   },
 
   getTrack: function (id) {
     var t = findTrack(id);
-    return t ? toResult(t, loadLibrary()) : null;
+    if (!t) return null;
+    var result = toResult(t, loadLibrary());
+    try {
+      attachStreamUrls([result], [t]);
+    } catch (e) {
+      log.warn("HiFi Library: could not sign stream URL: " + e);
+    }
+    return result;
   },
 
   checkAvailability: function (isrc, trackName, artistName, opts) {
