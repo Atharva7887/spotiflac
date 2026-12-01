@@ -19,9 +19,10 @@ password, then tap **Sign in**.
 - Sign-in: `POST /api/auth/login`; the `hifi_session` cookie is kept in the
   extension's encrypted credential store, never in settings or logs.
 - Search: `GET /api/library`, cached for 10 minutes and searched on the phone.
-- Streaming: `POST /api/stream-urls` gives short-lived signed CDN URLs; search
-  results carry one as `preview_url`, so the play button streams the full song
-  without saving it.
+- Streaming: `POST /api/stream-urls` gives short-lived signed CDN URLs. Track
+  results expose these through `preview_url`, which the app's play button uses
+  to stream the full song without saving it. The extension adds stream URLs to
+  custom search, provider search, and individual track results.
 - Download: the same signed URL is saved to the app's download folder.
 
 ## Release a new version
@@ -31,3 +32,4 @@ password, then tap **Sign in**.
    `hifi-library.spotiflac-ext`.
 3. Update `version` and `sha256` in `registry.json`, commit and push this
    `extensions` branch.
+
