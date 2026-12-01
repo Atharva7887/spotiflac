@@ -99,6 +99,14 @@ assert.strictEqual(r.audio_quality, "24-bit/88.2kHz FLAC");
 assert.strictEqual(ext.customSearch("daft").length, 2);
 assert.strictEqual(ext.customSearch("nothing here").length, 0);
 
+// All search APIs that feed the app's play button return signed full-track URLs.
+const providerSearch = ext.searchTracks("instant", 5);
+assert.strictEqual(providerSearch.tracks[0].id, "t2");
+assert.strictEqual(providerSearch.tracks[0].preview_url, "https://cas-bridge.xethub.hf.co/t2?Expires=1");
+const fetchedTrack = ext.getTrack("t1");
+assert.strictEqual(fetchedTrack.preview_url, "https://cas-bridge.xethub.hf.co/t1?Expires=1");
+assert.strictEqual(ext.getTrack("missing"), null);
+
 const avail = ext.checkAvailability("", "Instant Crush", "Daft Punk", {});
 assert.deepStrictEqual(plain(avail), { available: true, track_id: "t2", skip_fallback: true });
 
